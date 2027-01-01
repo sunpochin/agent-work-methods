@@ -19,6 +19,8 @@ Provenance records the MIT baseline. Methods are rewritten from that source, rat
 
 ## Validation
 
+Use `python3 scripts/check.py --skill awm-onboarding` for a bundled skill or `python3 scripts/check.py --skill ./copy/awm-onboarding` for a standalone copy. Keep the original directory name to match the frontmatter. The check covers structure, links and public-content patterns within that skill. It skips collection provenance and license comparisons. Paths containing `..` are rejected.
+
 Run `python3 scripts/check.py --json` to read one report from stdout. A clean bundle returns `{"ok": true, "errors": []}` and exits with status 0. A failed check exits with status 1. Each error has a relative `path` and a `category`, such as `missing-file`. A path that matches a sensitive pattern becomes `null`. If the checker cannot read the bundle or parse its metadata, it reports `validation-error` with a null path. The default command keeps its human-readable output.
 
 `scripts/check.py`, `tests/test_bundle.py` and `tests/test_supply_chain_hardening.py` use Python's standard library. The checker validates the narrow frontmatter used here (JSON-quoted YAML scalars), required files, names, independent links, unsafe paths and common accidental disclosures. It only exempts lowercase `.png` files directly inside top-level `assets/` (`assets/*.png`, no subdirectories) that start with the PNG signature so repository preview images work without opening `skills/` or other paths to arbitrary binaries. It is not a general YAML parser or proof of trustworthy instructions. The skill-authoring validator also checks frontmatter during initial preparation; it is not a consumer dependency.

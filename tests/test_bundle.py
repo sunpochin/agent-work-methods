@@ -22,6 +22,31 @@ class BundleTests(unittest.TestCase):
         shutil.copytree(ROOT / "skills" / name, destination)
         return destination
 
+    def run_skill(self, value, *options):
+        return subprocess.run([sys.executable, str(ROOT / "scripts/check.py"), "--skill", str(value), *options],
+                              capture_output=True, text=True)
+
+    def test_skill_name_and_copied_directory(self):
+        self.assertEqual(self.run_skill("awm-onboarding").returncode, 0)
+        with tempfile.TemporaryDirectory() as directory:
+            skill = self.copy_skill(directory)
+            self.assertEqual(self.run_skill(skill).returncode, 0)
+            (skill / ".env").write_text("synthetic")
+            result = self.run_skill(skill, "--json")
+            self.assertEqual(result.returncode, 1)
+            self.assertEqual(json.loads(result.stdout)["errors"], [{"path": "awm-onboarding/.env", "category": "protected-file"}])
+            self.assertNotIn(directory, result.stdout)
+
+    def test_skill_rejects_traversal_and_symlinks(self):
+        self.assertIn("invalid-path", self.run_skill("../skills/awm-onboarding").stderr)
+        with tempfile.TemporaryDirectory() as directory:
+            skill = self.copy_skill(directory)
+            link = Path(directory) / skill.name
+            link.symlink_to(skill, target_is_directory=True)
+            self.assertIn("symlink", self.run_skill(link).stderr)
+            (skill / "linked").symlink_to(skill / "LICENSE")
+            self.assertIn("symlink", self.run_skill(skill).stderr)
+
     def test_collection(self):
         self.assertEqual(check.validate_repository(ROOT), [])
 

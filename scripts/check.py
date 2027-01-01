@@ -766,6 +766,23 @@ def validate_repository(root):
     return errors
 
 
+def check_one_skill(value):
+    # 單一名稱只在套件內尋找；外部副本必須明確指定路徑。
+    target = Path(value)
+    if not value or value == "." or ".." in target.parts:
+        return ["skill: invalid-path"]
+    if "/" not in value and "\\" not in value:
+        if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", value):
+            return ["skill: invalid-name"]
+        target = ROOT / "skills" / value
+    # resolve 會抹掉連結資訊，須先檢查原始路徑。
+    if target.is_symlink():
+        return ["skill: symlink"]
+    if not target.is_dir():
+        return ["skill: missing-directory"]
+    return validate_skill(target.resolve())
+
+
 def json_problem(problem):
     # 檔名也可能含有敏感內容。只保留安全的相對路徑與問題類別。
     path, _, category = problem.rpartition(": ")
@@ -777,12 +794,16 @@ def json_problem(problem):
 def main():
     parser = argparse.ArgumentParser(description="Check the skill bundle.", allow_abbrev=False)
     parser.add_argument("--json", action="store_true", help="Write a JSON report to stdout.")
+    parser.add_argument("--skill", help="Check one bundled name or an explicit skill directory.")
     args = parser.parse_args()
     try:
-        problems = validate_repository(ROOT)
+        problems = validate_repository(ROOT) if args.skill is None else check_one_skill(args.skill)
     except (OSError, ValueError, KeyError, TypeError):
         if not args.json:
-            raise
+            if args.skill is None:
+                raise
+            print("Cannot read the selected skill.", file=sys.stderr)
+            return 1
         # 例外訊息可能包含本機絕對路徑或檔案內容。
         print(json.dumps({"ok": False, "errors": [{"path": None, "category": "validation-error"}]}))
         return 1
@@ -792,6 +813,9 @@ def main():
     if problems:
         print("\n".join(problems), file=sys.stderr)
         return 1
+    if args.skill is not None:
+        print("Skill check passed.")
+        return 0
     print("Bundle check passed: complete skills, local references, notices and public-content patterns. Agent behavior is not certified.")
     return 0
 
