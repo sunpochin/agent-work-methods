@@ -14,4 +14,22 @@ For an asynchronous race, identify who owns each operation, when a result become
 
 Example: an old successful search arrives after a newer failed search. Observe request identities and completion order. If the old result overwrites the current state, fix result ownership at the shared update point, then verify both completion orders. Do not make the test wait longer and declare the race solved.
 
+## Measure before optimizing repeated work
+
+<!-- 先拆段或逐檔量測耗時，避免憑直覺修到非瓶頸步驟。 -->
+For performance, CI, or repeated-work slowdowns, measure per-stage or per-file duration on the current baseline before editing anything. Record the measurement command, environment, sample size, and slowest stages so the bottleneck is evidenced rather than assumed.
+
+- Split total wall-clock time into distinct stages (for example: setup, fetch, build, individual test files, or checks) before choosing a fix.
+- Verify whether a suspected cost actually dominates the critical path; if a stage takes negligible time, do not optimize it merely because it looks slow or unfamiliar.
+- Re-run the same measurement command after the change under matching baseline conditions and compare before/after durations directly.
+
+## Check sibling callers without blind copying
+
+<!-- 修完單點後檢查同類呼叫端與設定，但各自核對合約與前提，不可盲目照抄。 -->
+After fixing a single defect or bottleneck, inspect sibling callers, configs, or workflows that share the same pattern. Verify each target against its own contract, runtime constraints, and error handling before deciding whether to change it:
+
+- Change a sibling only when it exhibits the same verified defect or contract gap.
+- Leave a sibling unchanged when its contract, environment, or baseline measurement differs—record the specific technical reason.
+- Defer unrelated or higher-risk cleanups with their own scope rather than widening the current fix.
+
 If reproduction remains inconclusive, preserve the failure and attempted explanations, report the missing observation, and add narrowly scoped diagnostics only when they can resolve that uncertainty. Avoid logging private input or credentials.

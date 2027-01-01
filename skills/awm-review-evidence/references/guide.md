@@ -15,4 +15,24 @@ Keep a compact delivery record:
 
 For example, a command-line test passing against revision A does not establish that a UI change at revision B was reviewed. A browser simulation does not establish touch, screen-reader, audio, or physical-device acceptance. Preserve each result's own scope instead of combining unrelated runs into a stronger claim.
 
+## Align scope before multi-area changes
+
+<!-- 在跨區域、效能或安全性變更前先對齊邊界，避免範圍漂移與未授權改動。 -->
+Before executing a multi-area, performance, or safety change, agree on a brief scope boundary so review and verification share one contract:
+
+- **Goal:** the concrete observable outcome or defect being addressed.
+- **Explicit non-goals:** adjacent files, behaviors, or refactors intentionally left untouched.
+- **Checks:** the exact commands, targeted inspections, or acceptance observations that bound the claim.
+
+## Attach a 3-column sibling inventory
+
+<!-- 用三欄清點同類項目，清楚區分「已改、不改與理由、待後續」，避免漏改或範圍不明。 -->
+For multi-area, batch, performance, or safety reviews, attach a compact 3-column table listing every inspected sibling file, caller, config, or workflow so reviewers can verify coverage without guessing:
+
+| Changed | Unchanged (with technical reason) | Deferred |
+| --- | --- | --- |
+| `target` — what changed and why | `target` — contract, baseline, or constraint that keeps it as-is | `target` — out-of-scope follow-up and its dependency |
+
+Keep each entry tied to inspected evidence rather than speculation. Leaving a sibling unchanged requires a concrete technical reason (for example, a different contract, already within target bounds, or protected by another invariant), not convenience.
+
 When feedback exceeds the current outcome, record a follow-up in the project's chosen tracker with its own scope and dependency. Do not dismiss an actual correctness or safety defect merely to reduce review rounds. Do not mark incomplete work resolved simply because a follow-up link exists.
